@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TiwDee — ติวเตอร์ใกล้บ้านคุณ ทั่วไทย | Tutors near you</title>
+<meta name="description" content="TiwDee (ติวดี) — find tutors near you across Thailand. A prototype tutor marketplace with a 3D map, sentence search and in-app booking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js" defer></script>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#FFFFFF;--bg2:#F3F6F9;--ink:#0E1A2B;--muted:#5C6878;--line:#E3E8EE;--brand:#0A7480;--gold:#E0B341;--sky2:#E6F0F6;--land:#F7FAFC;
+  --font-d:"Prompt","Sarabun",system-ui,sans-serif;--font-b:"Sarabun",system-ui,sans-serif;--font-m:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0B1220;--bg2:#111B2C;--ink:#E8EEF5;--muted:#9BAABB;--line:#223047;--brand:#3CC3CE;--sky2:#14233A;--land:#16263D}}
+:root[data-theme="dark"]{--bg:#0B1220;--bg2:#111B2C;--ink:#E8EEF5;--muted:#9BAABB;--line:#223047;--brand:#3CC3CE;--sky2:#14233A;--land:#16263D}
+*,*::before,*::after{box-sizing:inherit}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-stopped{overflow:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-b);font-size:clamp(15px,1.05vw,17px);line-height:1.65;overflow-x:clip;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+h1,h2,h3{font-family:var(--font-d);margin:0;line-height:1.15}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
+.mono{font-family:var(--font-m);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.muted{color:var(--muted)}.eyebrow{color:var(--brand)}
+.dsp{font-size:clamp(1.7rem,4vw,3.4rem);font-weight:700;letter-spacing:-.01em}
+.skip{position:absolute;left:-9999px;top:8px}.skip:focus{left:12px;z-index:100;background:var(--bg);padding:10px 16px;border-radius:999px;border:2px solid var(--brand)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border-radius:999px;border:0;font:600 15px var(--font-b);text-decoration:none;cursor:pointer;background:var(--ink);color:var(--bg);transition:transform .15s,box-shadow .3s;box-shadow:0 6px 16px rgba(14,26,43,.14)}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+
+header.top{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:linear-gradient(var(--bg) 40%,transparent)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 18px var(--font-d)}.brand svg{width:28px;height:28px}
+header nav{display:flex;align-items:center;gap:20px}
+header nav a.l{font-size:14px;text-decoration:none;color:var(--muted)}header nav a.l:hover{color:var(--ink)}
+@media(max-width:899px){header nav a.l{display:none}}
+#pbar{position:fixed;top:0;left:0;right:0;height:2px;z-index:60;background:var(--brand);transform-origin:left;transform:scaleX(0)}
+
+#top{position:relative;height:440svh}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:linear-gradient(var(--bg),var(--sky2));contain:layout paint}
+.layer{position:absolute;inset:0;will-change:transform,opacity;backface-visibility:hidden}
+.center{display:grid;place-items:center}
+#mapSvg{height:76svh;width:auto;max-width:92vw;filter:drop-shadow(0 28px 36px rgba(14,26,43,.14))}
+#frame{background:radial-gradient(ellipse at 50% 50%,transparent 42%,var(--bg) 96%);pointer-events:none}
+#hills svg,#ground svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:34svh}
+#ground .apron{position:absolute;left:0;right:0;top:calc(100% - 1px);height:110svh;background:var(--bg)}
+#title{position:absolute;left:0;right:0;top:23%;text-align:center;pointer-events:none;opacity:0;will-change:transform,opacity,filter}
+#title h1{font-size:clamp(3rem,13vw,10rem);font-weight:700;letter-spacing:-.03em}
+#title .sub{margin-top:10px;font:500 clamp(1rem,2vw,1.4rem) var(--font-d)}
+#veil{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity;background:radial-gradient(60% 50% at 30% 40%,rgba(180,196,214,.75),transparent 70%),radial-gradient(50% 60% at 75% 60%,rgba(200,212,226,.7),transparent 70%),radial-gradient(80% 80% at 50% 50%,color-mix(in srgb,var(--bg) 82%,#8fa2b6),color-mix(in srgb,var(--bg) 96%,#8fa2b6))}
+#veil .t{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:12px}
+#dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hud{position:absolute;inset:14px;pointer-events:none;opacity:0;color:var(--muted)}
+.brackets{position:absolute;inset:0;color:var(--line);background:linear-gradient(currentColor,currentColor) top left/14px 1.5px,linear-gradient(currentColor,currentColor) top left/1.5px 14px,linear-gradient(currentColor,currentColor) top right/14px 1.5px,linear-gradient(currentColor,currentColor) top right/1.5px 14px,linear-gradient(currentColor,currentColor) bottom left/14px 1.5px,linear-gradient(currentColor,currentColor) bottom left/1.5px 14px,linear-gradient(currentColor,currentColor) bottom right/14px 1.5px,linear-gradient(currentColor,currentColor) bottom right/1.5px 14px;background-repeat:no-repeat}
+.hud .c{position:absolute}.hud b{color:var(--brand);font-weight:500}
+
+.sec{padding:96px 16px}@media(min-width:900px){.sec{padding:140px 6vw}}
+.rv{opacity:0;transform:translate3d(0,26px,0);transition:opacity 1s cubic-bezier(.2,.7,.1,1),transform 1s cubic-bezier(.2,.7,.1,1)}.rv.in{opacity:1;transform:none}
+.head{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:flex-end}
+.grid3{display:grid;gap:14px;margin-top:40px;list-style:none;padding:0}
+@media(min-width:900px){.grid3{grid-template-columns:repeat(3,1fr);gap:20px;margin-top:60px}.grid4{grid-template-columns:repeat(4,1fr)!important}}
+.card{border-radius:18px;padding:26px;background:var(--bg2);box-shadow:0 0 0 1px var(--line)}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--bg);box-shadow:0 0 0 1px var(--line);margin-bottom:16px}
+
+.pin{position:relative}.pin>.in{position:sticky;top:0;height:100svh;overflow:hidden}
+#journey{height:380svh}#journey .in{display:flex;flex-direction:column;padding:84px 16px 28px}
+#jsvg{flex:1;min-height:0;width:100%;height:auto;max-height:100%}
+.jfoot{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:16px}
+@media(min-width:900px){#journey .in{padding:96px 6vw 32px}.jfoot{grid-template-columns:auto 1fr auto;align-items:end;gap:40px}}
+.dashes{display:flex;gap:6px}.dashes i{height:4px;width:30px;border-radius:99px;background:var(--line);transition:background .4s}.dashes i.on{background:var(--brand)}
+@keyframes legin{from{opacity:0;transform:translate3d(0,12px,0)}}.legtxt{animation:legin .6s cubic-bezier(.2,.7,.1,1)}
+
+.phonewrap{display:grid;gap:48px;align-items:center}
+@media(min-width:900px){.phonewrap{grid-template-columns:1fr 1fr}}
+.stagep{display:grid;place-items:center;perspective:1400px;min-height:600px;background:radial-gradient(circle at 50% 40%,var(--sky2),transparent 65%)}
+.phone{width:272px;height:548px;border-radius:40px;border:9px solid var(--ink);background:var(--bg);box-shadow:0 40px 80px -30px rgba(14,26,43,.45);overflow:hidden;will-change:transform;position:relative}
+.phone .scr{padding:30px 14px 14px;display:grid;gap:10px;align-content:start}
+.phone .notch{position:absolute;top:0;left:50%;width:90px;height:20px;transform:translateX(-50%);border-radius:0 0 14px 14px;background:var(--ink)}
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--brand) 12%,var(--bg));font-size:11px}
+.mini{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:var(--bg2);box-shadow:0 0 0 1px var(--line)}
+.mini svg,.tcard svg.av{border-radius:50%;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+
+#log{height:340svh}#log .in{display:flex;flex-direction:column;justify-content:center;padding-top:64px}
+.rhead{padding:0 16px;flex:none}
+#track{display:flex;gap:18px;padding-left:16px;margin:28px 0 0;list-style:none;will-change:transform}
+#track li{flex:none;width:70vw;transform-origin:bottom;will-change:transform,opacity}
+.shot{aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--bg2);position:relative;box-shadow:0 0 0 1px var(--line)}
+.shot svg{position:absolute;inset:-6% -10%;width:120%;height:112%;will-change:transform}
+.shot .tag{position:absolute;top:12px;left:12px;background:var(--bg);padding:3px 10px;border-radius:99px;z-index:2}
+.cap{display:flex;gap:14px;margin-top:14px}.cap h3{font-size:1.02rem}.cap p{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.bar{display:none}
+@media(min-width:760px){#track li{width:44vw}}
+@media(min-width:900px){#log .in{flex-direction:row;align-items:center;padding-top:0}.rhead{width:32vw;padding:0 40px 0 6vw}#track{margin:0;padding-left:0;gap:28px}#track li{width:clamp(16rem,24vw,23rem)}
+ .bar{display:flex;align-items:center;gap:14px;margin-top:28px}.bar .pg{position:relative;height:1px;width:128px;background:var(--line)}.bar .pg i{position:absolute;inset:0;background:var(--brand);transform-origin:left;transform:scaleX(0)}}
+
+.split{display:grid;gap:44px}@media(min-width:900px){.split{grid-template-columns:1fr 1fr;gap:72px;align-items:center}}
+.ul{list-style:none;margin:26px 0 30px;padding:0;display:grid;gap:12px}.ul li{display:flex;gap:12px;color:var(--muted)}.ul li::before{content:"";flex:none;margin-top:.6em;width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.tcard{display:flex;flex-direction:column;gap:10px}
+.tcard .row{display:flex;justify-content:space-between;align-items:baseline}
+.stars{color:#C98F00;font-weight:600}
+.pkg{position:relative;overflow:hidden;display:flex;flex-direction:column;transition:transform .5s,box-shadow .5s}
+.pkg:hover{transform:translateY(-6px);box-shadow:0 0 0 1px var(--brand),0 24px 60px -30px rgba(10,116,128,.45)}
+.pkg svg.rings{position:absolute;top:-40px;right:-40px;width:190px;color:var(--line);transition:transform 1.2s}.pkg:hover svg.rings{transform:rotate(45deg)}
+.pkg .n{font:700 3.2rem/1 var(--font-d);margin-top:20px}
+.pkg ul{list-style:none;margin:22px 0 28px;padding:18px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;color:var(--muted)}.pkg .btn{margin-top:auto}
+.flag{align-self:flex-start;background:var(--brand);color:#fff;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+.road{display:grid;gap:16px;margin-top:40px;list-style:none;padding:0}
+@media(min-width:900px){.road{grid-template-columns:repeat(3,1fr)}}
+.road li{position:relative}.road li::before{content:"";position:absolute;left:26px;top:-9px;width:12px;height:12px;border-radius:50%;background:var(--brand)}
+.road li.next::before{background:var(--bg);box-shadow:0 0 0 2px var(--brand)}
+details{border-bottom:1px solid var(--line);padding:18px 0}summary{cursor:pointer;font:600 1.05rem var(--font-d);list-style:none;display:flex;justify-content:space-between;gap:16px}summary::-webkit-details-marker{display:none}summary::after{content:"+";font:400 1.4rem/1 var(--font-m);color:var(--brand);transition:transform .3s}details[open] summary::after{transform:rotate(45deg)}details p{margin:12px 0 0;color:var(--muted);max-width:44rem}
+.two{display:grid;gap:44px}@media(min-width:900px){.two{grid-template-columns:1fr 1fr;gap:72px}}
+.cd{display:flex;gap:8px;margin-top:12px}.cd div{min-width:4.2rem;padding:12px;text-align:center;border-radius:12px;box-shadow:0 0 0 1px var(--line)}.cd b{display:block;font:600 1.6rem var(--font-d);font-variant-numeric:tabular-nums}
+form label{display:block;margin-bottom:12px}form span.l{display:block;margin-bottom:6px;color:var(--muted)}
+form input,form select{width:100%;min-height:50px;border:0;border-radius:12px;padding:0 16px;font:inherit;color:var(--ink);background:var(--bg2);box-shadow:0 0 0 1px var(--line)}
+form input:focus,form select:focus{box-shadow:0 0 0 2px var(--brand);outline:none}
+#status{min-height:1.4em;color:var(--muted);font-size:.9rem;margin-top:10px}
+footer{border-top:1px solid var(--line);padding:28px 16px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;color:var(--muted)}
+@media(min-width:900px){footer{flex-direction:row;justify-content:space-between;padding:28px 6vw}}
+@media (prefers-reduced-motion: reduce){.rv{transform:none}.legtxt{animation:none}}
+form .chk{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:var(--muted);margin:4px 0 14px}form .chk input{width:20px;min-height:0;height:20px;margin-top:3px;flex:none}form .chk a{color:var(--brand)}
+</style>
+</head>
+<body>
+<i id="pbar" aria-hidden="true"></i>
+<a class="skip" href="#intro" data-i="skip">ข้ามไปเนื้อหา</a>
+<header class="top">
+  <a class="brand" href="#top" data-go aria-label="TiwDee">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 10h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H30l-12 10V48h-6a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="var(--brand)"/><path d="M21 29l8 8 15-16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <span>TiwDee</span>
+  </a>
+  <nav>
+    <a class="l" href="#journey" data-go data-i="n1"></a><a class="l" href="#log" data-go data-i="n2"></a><a class="l" href="#tutors" data-go data-i="n3"></a><a class="l" href="#plans" data-go data-i="n4"></a><a class="l" href="#faq" data-go data-i="n5"></a><a class="l" href="#reserve" data-go data-i="n6"></a>
+    <button class="btn ghost sm" id="langBtn" type="button" aria-label="Language / ภาษา">EN</button>
+    <a class="btn sm" href="app.html" data-i="try"></a>
+  </nav>
+</header>
+
+<main>
+<section id="top" aria-label="Map">
+  <div class="stage">
+    <div class="layer" id="sky" style="background:radial-gradient(circle at 70% 18%,rgba(255,255,255,.9),transparent 38%)"></div>
+    <div class="layer center" id="mapL"><svg id="mapSvg" viewBox="0 0 500 892" aria-hidden="true"><path id="land" fill="var(--land)" stroke="var(--brand)" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round"/><g id="pins"></g></svg></div>
+    <div class="layer" id="hills"><svg viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C240 40 460 150 720 90 C980 30 1200 140 1440 80 V300 H0z" fill="var(--bg2)" opacity=".8"/></svg></div>
+    <div id="title"><h1>TiwDee</h1><p class="sub" data-i="heroSub"></p><p class="mono muted" id="en" style="margin-top:12px" data-i="heroTag"></p></div>
+    <div class="layer" id="frame" aria-hidden="true"></div>
+    <div class="layer center" id="fig" style="align-items:end;padding-bottom:15svh" aria-hidden="true"><svg viewBox="0 0 64 64" width="92" height="92" style="filter:drop-shadow(0 14px 18px rgba(14,26,43,.25))"><path d="M12 10h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H30l-12 10V48h-6a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="var(--brand)"/><path d="M21 29l8 8 15-16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+    <div class="layer" id="ground" aria-hidden="true"><svg viewBox="0 0 1440 300" preserveAspectRatio="none"><path d="M0 150 C300 70 520 190 800 120 C1060 60 1260 160 1440 110 V300 H0z" fill="var(--bg)"/></svg><div class="apron"></div></div>
+    <div id="veil" aria-hidden="true"><div class="t"><p class="mono muted" data-i="veil1"></p><p class="mono" style="letter-spacing:.4em" data-i="veil2"></p><span class="muted">↓</span></div></div>
+    <canvas id="dust" aria-hidden="true"></canvas>
+    <div class="hud mono" id="hud" aria-hidden="true"><div class="brackets"></div>
+      <div class="c" style="top:64px;left:12px"><span data-i="hudT"></span> <b id="hT">0</b></div>
+      <div class="c" style="top:64px;right:12px;text-align:right"><span data-i="hudP"></span> <b id="hP">0</b></div>
+      <div class="c" style="bottom:10px;left:12px" data-i="hudN"></div>
+      <div class="c" style="bottom:10px;right:12px"><span data-i="hudS"></span> ↓</div></div>
+  </div>
+</section>
+
+<section id="intro" class="sec" aria-labelledby="it">
+  <div class="rv"><p class="mono eyebrow" data-i="iEy"></p><h2 class="dsp" id="it" style="margin-top:12px;max-width:22ch" data-i="iH"></h2><p class="muted" style="margin-top:16px;max-width:36rem" data-i="iP"></p></div>
+  <ol class="grid3" id="pillars"></ol>
+</section>
+
+<section id="journey" class="pin" aria-labelledby="jt"><div class="in">
+  <div class="head"><div><p class="mono eyebrow" data-i="jEy"></p><h2 class="dsp" id="jt" style="margin-top:10px;max-width:20ch" data-i="jH"></h2></div>
+    <p class="mono muted"><span data-i="jStep"></span> <b id="jn" style="color:var(--ink)">1</b> / 4</p></div>
+  <svg id="jsvg" viewBox="0 0 1200 600" role="img">
+    <g id="jstars" fill="var(--ink)"></g><g id="jghost"></g><g id="jlegs"></g>
+    <g transform="translate(220 320)"><circle r="46" fill="var(--bg2)" stroke="var(--line)"/><path d="M-20 4 0-20 20 4v22h-14V12h-12v14h-14z" fill="var(--ink)"/></g>
+    <g transform="translate(985 300)"><circle r="46" fill="var(--bg2)" stroke="var(--line)"/><path d="M0 -26c-12 0-20 8-20 19 0 14 20 32 20 32s20-18 20-32c0-11-8-19-20-19z" fill="var(--brand)"/><circle cy="-7" r="7" fill="var(--bg)"/></g>
+    <g font-family="Sarabun,sans-serif" font-size="15" fill="var(--muted)" text-anchor="middle"><text x="220" y="398" id="jHome"></text><text x="985" y="368" id="jTut"></text></g>
+    <g id="cap" transform="translate(220 210)"><circle r="12" fill="var(--brand)" opacity=".22"/><circle r="5" fill="var(--ink)"/></g>
+  </svg>
+  <div class="jfoot"><p class="mono eyebrow" id="jday"></p><div class="legtxt" id="jtxt" aria-live="polite"></div><div class="dashes" id="jdash" aria-hidden="true"></div></div>
+</div></section>
+
+<section id="app" class="sec" aria-labelledby="at">
+  <div class="phonewrap">
+    <div class="rv"><p class="mono eyebrow" data-i="aEy"></p><h2 class="dsp" id="at" style="margin-top:12px;max-width:16ch" data-i="aH"></h2><p class="muted" style="margin-top:16px;max-width:30rem" data-i="aP"></p>
+      <div class="chips" id="aChips"></div>
+      <p style="margin-top:34px"><a class="btn" href="app.html" data-i="aCta"></a></p>
+      <p class="muted" style="margin-top:14px;font-size:.88rem;max-width:30rem" data-i="aNote"></p></div>
+    <div class="stagep"><div class="phone" id="phone" role="img" data-al="aAlt"><span class="notch"></span><div class="scr" id="scr"></div></div></div>
+  </div>
+</section>
+
+<section id="log" class="pin" aria-labelledby="lt"><div class="in">
+  <div class="rhead"><p class="mono eyebrow" data-i="lEy"></p><h2 class="dsp" id="lt" style="margin-top:12px" data-i="lH"></h2><p class="muted" style="margin-top:14px;max-width:26rem" data-i="lP"></p>
+    <div class="bar mono muted" aria-hidden="true"><span><b id="rc" style="color:var(--ink)">01</b> / 04</span><span class="pg"><i id="rb"></i></span></div></div>
+  <ol id="track"></ol>
+</div></section>
+
+<section id="forTutors" class="sec" aria-labelledby="ft">
+  <div class="split">
+    <div class="rv"><p class="mono eyebrow" data-i="tEy"></p><h2 class="dsp" id="ft" style="margin-top:12px;max-width:18ch" data-i="tH"></h2><p class="muted" style="margin-top:16px;max-width:32rem" data-i="tP"></p>
+      <ul class="ul" id="tList"></ul><a class="btn" href="app.html" data-i="tCta"></a></div>
+    <div class="card rv" style="padding:0;overflow:hidden" id="dash" role="img" data-al="dAlt"></div>
+  </div>
+</section>
+
+<section id="tutors" class="sec" aria-labelledby="st">
+  <div class="head rv"><div><p class="mono eyebrow" data-i="sEy"></p><h2 class="dsp" id="st" style="margin-top:12px" data-i="sH"></h2></div><p class="mono muted" data-i="sNote"></p></div>
+  <ol class="grid3 grid4" id="tutorList" style="grid-template-columns:1fr"></ol>
+</section>
+
+<section id="plans" class="sec" style="padding-top:20px" aria-labelledby="pt">
+  <div class="head rv"><div><p class="mono eyebrow" data-i="pEy"></p><h2 class="dsp" id="pt" style="margin-top:12px" data-i="pH"></h2></div><p class="mono muted" data-i="pNote"></p></div>
+  <ol class="grid3" id="plansList"></ol>
+</section>
+
+<section id="status" class="sec" style="padding-top:20px" aria-labelledby="stt">
+  <div class="rv"><p class="mono eyebrow" data-i="rEy"></p><h2 class="dsp" id="stt" style="margin-top:12px" data-i="rH"></h2></div>
+  <ol class="road rv" id="road"></ol><p class="mono muted" style="margin-top:22px" data-i="rNote"></p>
+</section>
+
+<section id="faq" class="sec" style="padding-top:20px" aria-labelledby="qt">
+  <div class="rv"><p class="mono eyebrow" data-i="qEy"></p><h2 class="dsp" id="qt" style="margin-top:12px" data-i="qH"></h2></div>
+  <div class="rv" id="faqList" style="margin-top:34px;max-width:52rem"></div>
+</section>
+
+<section id="reserve" class="sec" style="padding-top:20px" aria-labelledby="wt">
+  <div class="two" style="border-top:1px solid var(--line);padding-top:72px">
+    <div class="rv"><p class="mono eyebrow" data-i="wEy"></p><h2 class="dsp" id="wt" style="margin-top:12px" data-i="wH"></h2><p class="muted" style="margin-top:14px;max-width:28rem" data-i="wP"></p>
+      <p class="mono muted" style="margin-top:34px" data-i="wCd"></p><div class="cd" role="timer" id="cd"></div></div>
+    <form class="rv" id="form" novalidate aria-describedby="status2">
+      <label><span class="l mono" data-i="fN"></span><input name="name" required autocomplete="name"></label>
+      <label><span class="l mono" data-i="fE"></span><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+      <label><span class="l mono" data-i="fR"></span><select name="role" id="role"></select></label>
+      <label class="chk"><input type="checkbox" name="consent" required><span><span data-i="fC"></span> <a href="privacy.html" target="_blank" rel="noopener" data-i="fP"></a></span></label>
+      <button class="btn" type="submit" style="width:100%;min-height:54px" data-i="fS"></button><p id="status2" role="status" style="min-height:1.4em;color:var(--muted);font-size:.9rem;margin-top:10px"></p>
+    </form>
+  </div>
+</section>
+</main>
+<footer class="mono"><span>TiwDee · <span data-i="fo1"></span></span><span data-i="fo2"></span><a href="privacy.html" data-i="fP"></a><a href="#top" data-go data-i="fo3"></a></footer>
+
+<script>
+/* ---------- copy: Thai + English ---------- */
+const C={
+th:{skip:"ข้ามไปเนื้อหา",n1:"เส้นทาง",n2:"ฉากการเรียน",n3:"ติวเตอร์",n4:"แพ็กเกจ",n5:"คำถาม",n6:"ลงชื่อ",try:"ลองต้นแบบ",
+heroSub:"ติวเตอร์ใกล้บ้านคุณ ทั่วไทย",heroTag:"ติวดี · ต้นแบบ",veil1:"แพลตฟอร์มหาติวเตอร์ทั่วไทย (ต้นแบบ)",veil2:"เลื่อนเพื่อเปิดแผนที่",hudT:"ติวเตอร์ในต้นแบบ",hudP:"จังหวัดที่รองรับ",hudN:"แผนที่เป็นภาพประกอบโดยประมาณ",hudS:"เลื่อน",
+iEy:"ทำไมต้อง TiwDee",iH:"หาติวเตอร์ที่ใช่ ควรง่ายเหมือนเปิดแผนที่",iP:"เราสร้างต้นแบบที่ให้คุณเห็นติวเตอร์ในพื้นที่ของคุณ เปรียบเทียบได้ จองได้ และรู้ว่าทำไมระบบแนะนำคนนี้",
+pillars:[["ค้นหาใกล้บ้าน","ดูติวเตอร์บนแผนที่ทั่วไทย กรองตามวิชา ระดับ งบ หรือเลือกเรียนออนไลน์"],["เชื่อถือได้","ป้ายยืนยันตัวตน รีวิวหลังเรียน และเปรียบเทียบติวเตอร์ได้ข้างกัน"],["จ่ายอย่างสบายใจ","แนวคิดคือจ่ายผ่าน QR หรือบัตร และพักเงินจนเรียนจริง ต้นแบบนี้ยังเป็นการจำลอง"]],
+jEy:"เส้นทาง",jH:"จากการค้นหา สู่ห้องเรียน วาดไปตามที่คุณเลื่อน",jStep:"ขั้นตอน",jHome:"บ้านของคุณ",jTut:"ติวเตอร์",jAlt:"เส้นทาง 4 ขั้นตอนจากบ้านของคุณไปยังติวเตอร์และกลับมาเป็นรีวิว",
+legs:[["ขั้นที่ 1","ค้นหา","พิมพ์สิ่งที่ต้องการหรือกด “ใกล้ฉัน” ระบบกรองตามวิชา ระดับ งบ และพื้นที่ให้"],["ขั้นที่ 2","จองและจ่าย","เลือกแพ็กเกจ จ่ายด้วย QR หรือบัตร แนวคิดคือพักเงินไว้ก่อน (ในต้นแบบเป็นการจำลอง และต้องตรวจเรื่องกฎหมายก่อนใช้จริง)"],["ขั้นที่ 3","เรียน","ติวเตอร์ไปหาที่บ้าน นัดที่ที่ติวเตอร์ หรือเรียนออนไลน์ แล้วแต่ตกลงกัน"],["ขั้นที่ 4","ยืนยันและรีวิว","เรียนเสร็จกดยืนยัน เงินส่งต่อให้ติวเตอร์ แล้วให้คะแนนเพื่อช่วยคนต่อไป"]],
+aEy:"ต้นแบบที่ใช้งานได้",aH:"ลองใช้จริง ไม่ต้องรอ",aP:"ค้นหาแบบพิมพ์เป็นประโยค ปุ่มใกล้ฉัน รายการโปรด เปรียบเทียบ จอง จ่ายจำลอง รีวิว และแผนที่ 3 มิติ อยู่ในต้นแบบทั้งหมด",aCta:"เปิดต้นแบบ",aNote:"ข้อมูลในต้นแบบเป็นตัวอย่าง บัญชีและการจ่ายเงินเป็นการจำลองในเบราว์เซอร์ของคุณ",aAlt:"ภาพจำลองหน้าจอแอป TiwDee บนมือถือ",
+aChips:["ค้นหาแบบประโยค","ใกล้ฉัน","โปรด","เปรียบเทียบ","แผนที่ 3 มิติ","สองภาษา"],phoneQ:"ติวเลข ม.ต้น แถวขอนแก่น งบไม่เกิน 400",phoneChips:["คณิตศาสตร์","ม.ต้น","ไม่เกิน ฿400"],phoneRows:[["ครูแพร","ขอนแก่น · ฿350"],["ครูมะปราง","กรุงเทพฯ · ฿450"]],
+lEy:"ฉากการเรียน",lH:"การเรียนพิเศษที่ไม่ต้องเดา",lP:"สี่ฉากจากต้นแบบของเรา ภาพเป็นภาพประกอบ ไม่ใช่ภาพถ่ายจริง",
+reel:[["ค้นหา","ผู้ปกครองพิมพ์สิ่งที่ต้องการ เห็นติวเตอร์ในพื้นที่บนแผนที่"],["นัดและจ่าย","เลือกวันเวลา จ่ายด้วย QR หรือบัตร (ต้นแบบจำลอง)"],["เรียน","ที่บ้าน ที่ติวเตอร์ หรือออนไลน์ แล้วแต่ตกลงกัน"],["รีวิว","ให้คะแนนหลังเรียน เพื่อให้คนต่อไปเลือกได้ง่ายขึ้น"]],
+tEy:"สำหรับติวเตอร์",tH:"มีนักเรียนใกล้ตัว จัดการง่ายในที่เดียว",tP:"สร้างโปรไฟล์ เลือกวิชาที่สอนได้เอง ตั้งพื้นที่และรูปแบบการสอน แล้วดูการจองในแดชบอร์ด",tList:["โปรไฟล์ที่ใส่วิชาอะไรก็ได้ที่คุณสอน","สอนที่บ้านผู้เรียน ที่ของคุณ หรือออนไลน์","แดชบอร์ดดูการจองและรายได้","ป้ายยืนยันตัวตนเพิ่มความน่าเชื่อถือ"],tCta:"สมัครเป็นติวเตอร์ในต้นแบบ",dAlt:"ภาพจำลองแดชบอร์ดติวเตอร์ แสดงการจองและรายได้ตัวอย่าง",dTitle:"แดชบอร์ดติวเตอร์",dK:["เงินที่พักไว้","ได้รับแล้ว","การจอง"],dV:["฿1,275","฿3,825","8"],dS:"ตัวอย่างข้อมูล",
+sEy:"ตัวอย่างติวเตอร์",sH:"ติวเตอร์ตัวอย่างในต้นแบบ",sNote:"ข้อมูลสมมติ ไม่ใช่บุคคลจริง",tutors:[["ครูมะปราง","กรุงเทพฯ","คณิตศาสตร์ · ฟิสิกส์",450,"4.9"],["ครูหลินหลิน","ชลบุรี","ภาษาจีน",500,"4.9"],["ครูแพร","ขอนแก่น","ภาษาไทย · คณิตศาสตร์",350,"4.8"],["พี่ณัฐ","กรุงเทพฯ","โปรแกรมมิ่ง",600,"4.8"]],perHr:"ต่อชม.",view:"ดูในต้นแบบ",
+pEy:"แพ็กเกจ",pH:"สามวิธีเริ่มเรียน",pNote:"ตัวอย่างคำนวณจากค่าสอน ฿500/ชม.",hr:"ชม.",flag:"ยืดหยุ่นที่สุด",pBtn:"ลองจองในต้นแบบ",
+pk:[["ทดลองเรียน","ลองกับติวเตอร์ก่อนตัดสินใจ",["ลด 30% ชั่วโมงแรก","ใช้สิทธิ์ได้ครั้งเดียวต่อติวเตอร์","ถ้าไม่เข้ากัน เปลี่ยนคนได้"]],["เรียน 1 ชั่วโมง","จองเป็นครั้ง ๆ ยืดหยุ่น",["เลือกวัน เวลา และรูปแบบเอง","จ่ายด้วย QR หรือบัตร","รีวิวหลังเรียน"]],["คอร์ส 10 ชั่วโมง","สำหรับเป้าหมายระยะยาว",["ลด 10% ทั้งคอร์ส","จัดตารางต่อเนื่อง","ตามความคืบหน้าได้"]]],
+rEy:"สถานะ",rH:"เราอยู่ตรงไหน",rNote:"วันที่ทั้งหมดเป็นประมาณการ ไม่ใช่คำมั่นสัญญา",road:[["ต้นแบบ","ตอนนี้","ใช้งานได้ครบ แต่เป็นข้อมูลตัวอย่างและการจ่ายเงินจำลอง"],["เบต้าปิด","ประมาณ ธ.ค. 2026","ผู้ใช้จริงกลุ่มเล็กใน 2–3 ย่าน ยังไม่รับเงินผ่านระบบอัตโนมัติ"],["เปิดจริง","ประมาณ ม.ค.–มี.ค. 2027","ต่อระบบชำระเงินจริง หลังตรวจเรื่องกฎหมายและใบอนุญาต"]],
+qEy:"คำถามที่พบบ่อย",qH:"ก่อนเริ่ม",faq:[["TiwDee ใช้ฟรีไหม?","ต้นแบบนี้ใช้ฟรีและไม่มีการเก็บเงินจริง ราคาจริงจะประกาศก่อนเปิดตัว"],["จ่ายเงินได้จริงหรือยัง?","ยัง การชำระเงินในต้นแบบเป็นการจำลอง เมื่อเปิดจริงตั้งใจรองรับ PromptPay QR และบัตรเดบิต/เครดิตผ่านผู้ให้บริการที่ได้รับอนุญาต"],["ติวเตอร์ปลอดภัยแค่ไหน?","ตั้งใจให้มีป้ายยืนยันตัวตนและรีวิว ในต้นแบบเป็นเพียงตัวอย่างของแนวคิดนี้ ยังไม่มีการตรวจสอบตัวตนจริง"],["ครอบคลุมพื้นที่ไหน?","ค้นหาได้ทั้ง 77 จังหวัด และเรียนออนไลน์ได้จากทุกที่ แต่จำนวนติวเตอร์ในแต่ละพื้นที่ขึ้นอยู่กับผู้สมัครจริง"],["สมัครเป็นติวเตอร์ต้องทำอย่างไร?","ในต้นแบบ สร้างบัญชีติวเตอร์แล้วกรอกโปรไฟล์ได้เลย ของจริงจะมีขั้นตอนยืนยันตัวตน"]],
+wEy:"ลงชื่อรอ",fC:"ฉันยินยอมให้เก็บชื่อและอีเมลเพื่อแจ้งข่าวการเปิดทดลองและติดต่อสัมภาษณ์",fP:"นโยบายความเป็นส่วนตัว",wP2:"ไม่ต้องจ่ายเงิน ไม่ผูกมัด เราจะใช้ชื่อและอีเมลของคุณเพื่อแจ้งข่าวการเปิดทดลองและติดต่อสัมภาษณ์เท่านั้น",ok2:"ขอบคุณ เราบันทึกการลงชื่อของคุณแล้ว",err:"ส่งไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",wH:"บอกเราว่าคุณสนใจ",wP:"ไม่ต้องจ่ายเงิน ไม่ผูกมัด หน้านี้ยังไม่ส่งข้อมูลไปที่ใด ข้อมูลที่กรอกเก็บในเบราว์เซอร์ของคุณเท่านั้น",wCd:"เป้าหมายเปิดเบต้าปิด (ประมาณการ)",fN:"ชื่อ",fE:"อีเมล",fR:"ฉันคือ",roles:["ผู้เรียน / ผู้ปกครอง","ติวเตอร์"],fS:"ลงชื่อรอ",ok:"บันทึกในเบราว์เซอร์นี้แล้ว (ยังไม่ส่งข้อมูลไปที่ไหน)",bad:"กรุณากรอกชื่อและอีเมลให้ถูกต้อง",units:["วัน","ชม.","นาที","วิ"],
+fo1:"ต้นแบบเพื่อทดลอง",fo2:"ภาพประกอบวาดด้วยโค้ด",fo3:"กลับขึ้นบน ↑"},
+en:{skip:"Skip to content",n1:"Journey",n2:"Scenes",n3:"Tutors",n4:"Plans",n5:"FAQ",n6:"Join",try:"Try the prototype",
+heroSub:"Tutors near you, across Thailand",heroTag:"ติวดี · prototype",veil1:"A tutor-finding platform for all of Thailand (prototype)",veil2:"Scroll to clear the mist",hudT:"Tutors in prototype",hudP:"Provinces covered",hudN:"Map is an approximate illustration",hudS:"Scroll",
+iEy:"Why TiwDee",iH:"Finding the right tutor should feel like opening a map",iP:"Our prototype shows you tutors in your area, lets you compare and book them, and explains why the system suggests each one.",
+pillars:[["Find them nearby","See tutors on a map of Thailand. Filter by subject, level and budget, or learn online."],["Trust built in","ID-verified badges, post-lesson reviews, and side-by-side comparison."],["Pay with peace of mind","The idea: pay by QR or card, with funds held until the lesson happens. This prototype simulates it."]],
+jEy:"Journey",jH:"From search to classroom, drawn as you scroll",jStep:"Step",jHome:"Your home",jTut:"Tutor",jAlt:"A four-step path from your home to the tutor and back as a review",
+legs:[["Step 1","Search","Type what you need or tap “Near me”. We filter by subject, level, budget and area."],["Step 2","Book & pay","Pick a package and pay by QR or card. The idea is to hold the money first (simulated in the prototype; legal review needed before real use)."],["Step 3","Learn","The tutor comes to your home, you meet at the tutor's place, or you learn online — whatever you agree."],["Step 4","Confirm & review","After the lesson you confirm, funds go to the tutor, and you leave a rating for the next family."]],
+aEy:"A working prototype",aH:"Try it now, no waiting",aP:"Sentence search, near me, favourites, compare, booking, simulated payment, reviews and a 3D map — all in the prototype.",aCta:"Open the prototype",aNote:"Data is sample data; accounts and payments are simulated in your own browser.",aAlt:"Mock-up of the TiwDee app on a phone",
+aChips:["Sentence search","Near me","Favourites","Compare","3D map","Thai / English"],phoneQ:"math, lower secondary, Khon Kaen, under 400",phoneChips:["Math","Grades 7–9","Up to ฿400"],phoneRows:[["Kru Phrae","Khon Kaen · ฿350"],["Kru Maprang","Bangkok · ฿450"]],
+lEy:"Scenes",lH:"Tutoring without the guesswork",lP:"Four scenes from our prototype. The pictures are illustrations, not real photos.",
+reel:[["Search","A parent types what they need and sees nearby tutors on the map."],["Book & pay","Pick a time and pay by QR or card (simulated in the prototype)."],["Learn","At home, at the tutor's place, or online — as agreed."],["Review","A rating after the lesson makes the next choice easier."]],
+tEy:"For tutors",tH:"Students nearby, everything in one place",tP:"Create a profile, list any subject you teach, set your area and teaching format, then follow bookings on a dashboard.",tList:["A profile where you can list any subject you teach","Teach at learners' homes, your place, or online","A dashboard for bookings and earnings","An ID badge that builds trust"],tCta:"Become a tutor in the prototype",dAlt:"Mock-up of the tutor dashboard showing sample bookings and earnings",dTitle:"Tutor dashboard",dK:["Funds held","Received","Bookings"],dV:["฿1,275","฿3,825","8"],dS:"Sample data",
+sEy:"Sample tutors",sH:"Sample tutors in the prototype",sNote:"Fictional data, not real people",tutors:[["Kru Maprang","Bangkok","Math · Physics",450,"4.9"],["Kru Linlin","Chonburi","Chinese",500,"4.9"],["Kru Phrae","Khon Kaen","Thai · Math",350,"4.8"],["P'Nat","Bangkok","Programming",600,"4.8"]],perHr:"per hr",view:"View in prototype",
+pEy:"Packages",pH:"Three ways to start",pNote:"Example based on a ฿500/hr rate",hr:"hr",flag:"Most flexible",pBtn:"Try booking in the prototype",
+pk:[["Trial lesson","Try a tutor before you commit",["30% off the first hour","One trial per tutor","Not a fit? Switch tutors"]],["1-hour lesson","Book one lesson at a time",["Choose your own date, time and format","Pay by QR or card","Review after the lesson"]],["10-hour course","For longer-term goals",["10% off the whole course","A steady schedule","Track progress"]]],
+rEy:"Status",rH:"Where we are",rNote:"All dates are estimates, not commitments.",road:[["Prototype","Now","Fully usable, but with sample data and simulated payments."],["Closed beta","Est. Dec 2026","A small group of real users in 2–3 areas; no automated payments yet."],["Public launch","Est. Jan–Mar 2027","Real payments, after legal and licensing review."]],
+qEy:"FAQ",qH:"Before you start",faq:[["Is TiwDee free?","This prototype is free and charges no real money. Real pricing will be announced before launch."],["Can I really pay yet?","Not yet. Payment in the prototype is simulated. At launch we intend to support PromptPay QR and debit/credit cards through a licensed provider."],["How safe are the tutors?","The aim is ID verification and reviews. In the prototype they are only examples of the idea; no real identity checks exist yet."],["Where does it cover?","You can search all 77 provinces and learn online from anywhere, but the number of tutors in each area depends on real sign-ups."],["How do I become a tutor?","In the prototype, create a tutor account and fill in your profile. The real product will add identity verification."]],
+wEy:"Waitlist",fC:"I consent to my name and email being used for trial-launch updates and interview invitations",fP:"Privacy policy",wP2:"No payment, no commitment. We use your name and email only to send trial-launch updates and invite you to a short interview.",ok2:"Thanks — you're on the list.",err:"Couldn't send. Please try again.",wH:"Tell us you're interested",wP:"No payment, no commitment. This page doesn't send your details anywhere; what you enter stays in your own browser.",wCd:"Closed-beta target (estimate)",fN:"Name",fE:"Email",fR:"I am a",roles:["Learner / parent","Tutor"],fS:"Join the waitlist",ok:"Saved in this browser (nothing is sent anywhere).",bad:"Please enter a name and a valid email.",units:["Days","Hrs","Min","Sec"],
+fo1:"Experimental prototype",fo2:"All illustrations are drawn in code",fo3:"Back to top ↑"}};
+const WAITLIST_URL=""; // paste your form endpoint here (see DEPLOY-TH.md)
+let LG=(()=>{try{return localStorage.getItem("tiwdee_lang")}catch(e){return null}})()||"th";
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,range=(v,a,b)=>clamp((v-a)/(b-a)),eo=t=>1-Math.pow(1-t,3);
+const pin=el=>{const r=el.getBoundingClientRect(),vh=innerHeight;return{p:clamp(-r.top/Math.max(1,r.height-vh)),r,vh}};
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+
+/* ---------- one rAF loop; scroll progress is damped so motion stays fluid even without Lenis ---------- */
+const subs=new Set(),onFrame=f=>(subs.add(f),()=>subs.delete(f));
+let lenis=null,DT=1/60,lastT=0;
+const boot=()=>{if(!RM&&window.Lenis&&!lenis)lenis=new Lenis({lerp:.085,smoothWheel:true,wheelMultiplier:.9})};
+addEventListener("load",boot);boot();
+const SM=new Map();
+function prog(el){const {p,r,vh}=pin(el);let s=SM.has(el)?SM.get(el):p;s+=(p-s)*(1-Math.exp(-DT*(lenis?16:9)));if(Math.abs(p-s)<1e-4)s=p;SM.set(el,s);return{p:s,r,vh}}
+(function loop(t){DT=lastT?Math.min(.1,(t-lastT)/1000):1/60;lastT=t;lenis&&lenis.raf(t);subs.forEach(f=>f(t));requestAnimationFrame(loop)})(0);
+onFrame(()=>{const m=document.documentElement.scrollHeight-innerHeight;$("#pbar").style.transform=`scaleX(${m>0?clamp(scrollY/m):0})`});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(!a)return;e.preventDefault();const h=a.getAttribute("href"),t=h==="#top"?0:$(h);
+  if(t===null)return;if(lenis)lenis.scrollTo(t,{duration:1.6});else typeof t==="number"?scrollTo({top:0}):t.scrollIntoView();history.replaceState(null,"",h==="#top"?" ":h)});
+
+/* ---------- map ---------- */
+const OUT=[[97.35,18.5],[97.75,19.3],[98,19.75],[98.9,19.75],[99.45,20.1],[99.9,20.45],[100.1,20.35],[100.4,20.3],[100.9,19.7],[101.2,19.45],[101.15,18.9],[100.9,18.2],[101.15,17.6],[101.7,17.85],[102.2,17.95],[102.75,17.9],[103.2,18.3],[103.65,18.3],[104.2,17.7],[104.8,17.35],[104.75,16.6],[105.3,16],[105.55,15.3],[105,14.4],[104.3,14.35],[103.4,14.35],[102.6,14.2],[102.35,13.5],[102.3,12.3],[102.7,11.8],[102.95,11.7],[102.5,12.1],[101.9,12.55],[101.3,12.65],[100.9,13.35],[100.6,13.5],[100.3,13.35],[100.1,12.9],[99.95,12],[99.7,11.5],[99.35,10.5],[99.25,9.6],[99.2,9.1],[100,8.5],[100.4,8],[100.55,7.3],[101.3,6.9],[101.9,6.3],[102.1,6.2],[101.8,5.8],[101.1,5.65],[100.4,6.4],[100.1,6.5],[99.7,6.9],[99.4,7.3],[98.9,8],[98.35,7.8],[98.3,8.9],[98.6,9.9],[98.7,10.5],[99.1,11.2],[99,12.3],[98.6,13.2],[98.9,14],[98.4,15],[98.55,16.7],[97.75,17.9]];
+const W=500,H=892,px=(lo,la)=>[(lo-97.3)/8.35*W,(20.5-la)/14.9*H],NS="http://www.w3.org/2000/svg";
+$("#land").setAttribute("d","M"+OUT.map(([lo,la])=>px(lo,la).map(v=>v.toFixed(1)).join(" ")).join("L")+"z");
+const PINS=[[100.5,13.75],[101,13.35],[101.3,12.7],[98.99,18.79],[99.83,19.9],[100.26,16.82],[102.83,16.43],[102.8,17.4],[102.1,14.97],[104.85,15.23],[98.39,7.88],[99.33,9.14],[100.6,7],[99.96,8.43],[99.5,14],[100.57,14.35]];
+const pinEls=PINS.map(([lo,la])=>{const [x,y]=px(lo,la),g=document.createElementNS(NS,"g");g.dataset.x=x;g.dataset.y=y;g.innerHTML='<path d="M0 0c-7-11-11-16-11-22a11 11 0 0 1 22 0c0 6-4 11-11 22z" fill="var(--brand)"/><circle cy="-22" r="4.2" fill="var(--bg)"/>';g.setAttribute("transform",`translate(${x} ${y}) scale(0)`);$("#pins").appendChild(g);return g});
+
+/* ---------- hero ---------- */
+const hero=$("#top"),L={sky:$("#sky"),map:$("#mapL"),hills:$("#hills"),frame:$("#frame"),fig:$("#fig"),ground:$("#ground")};
+const put=(el,y,s=1,o=1)=>{el.style.transform=`translate3d(0,${y}vh,0) scale(${s})`;el.style.opacity=o};
+const dust=$("#dust"),dc=dust.getContext("2d");
+const fitDust=()=>{const d=Math.min(devicePixelRatio||1,2);dust.width=dust.clientWidth*d;dust.height=dust.clientHeight*d};
+fitDust();new ResizeObserver(fitDust).observe(dust);
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const motes=Array.from({length:90},()=>({x:rnd(),y:rnd(),r:.5+rnd()*1.8,s:.3+rnd(),a:.25+rnd()*.5}));
+let lastP=-1;
+onFrame(()=>{
+  const {p,r}=prog(hero);if(r.bottom<0)return;
+  const veil=1-range(p,0,.18);
+  if(veil>.001){const w=dust.clientWidth,h=dust.clientHeight,d=dust.width/Math.max(1,w);dc.setTransform(d,0,0,d,0,0);dc.clearRect(0,0,w,h);dc.fillStyle="#8fa2b6";
+    for(const m of motes){if(!RM){m.x+=.006*m.s*DT;m.y-=.004*m.s*DT;if(m.x>1)m.x-=1;if(m.y<0)m.y+=1}dc.globalAlpha=m.a*veil;dc.beginPath();dc.arc(m.x*w,(m.y-p*.6)*h,m.r*(1+p*4),0,6.2832);dc.fill()}dc.globalAlpha=1}
+  if(Math.abs(p-lastP)<5e-5)return;lastP=p;
+  const exit=range(p,.7,1),settle=eo(range(p,0,.5)),v=$("#veil");
+  v.style.opacity=veil;v.style.transform=`translate3d(0,${-range(p,0,.18)*24}vh,0) scale(${1+range(p,0,.18)*.25})`;dust.style.opacity=veil;
+  put(L.sky,lerp(0,-6,p),lerp(1.14,1,settle));
+  const rise=eo(range(p,.04,.5));put(L.map,lerp(34,0,rise)-exit*12,lerp(.92,1,rise));
+  pinEls.forEach((g,i)=>{const s=eo(range(p,.3+i*.014,.42+i*.014));g.setAttribute("transform",`translate(${g.dataset.x} ${g.dataset.y}) scale(${s})`)});
+  put(L.hills,lerp(9,0,settle)-exit*26);
+  const rim=eo(range(p,.28,.58));put(L.frame,-exit*44,lerp(1.6,1,rim),rim);
+  const up=eo(range(p,.36,.62));put(L.fig,lerp(28,0,up)-exit*58,1,clamp(up*2));
+  const gr=eo(range(p,.34,.6));put(L.ground,lerp(36,0,gr)-exit*78);
+  const tIn=eo(range(p,.08,.24)),tOut=range(p,.42,.52),ti=$("#title");
+  ti.style.opacity=tIn*(1-tOut);ti.style.transform=`translate3d(0,${-p*6}vh,0) scale(${lerp(1.08,1,tIn)})`;ti.style.filter=tIn<.99?`blur(${(1-tIn)*12}px)`:"";
+  $("#en").style.letterSpacing=`${lerp(.6,.16,tIn)}em`;
+  $("#hud").style.opacity=range(p,.02,.1)*(1-range(p,.62,.72));
+  $("#hT").textContent=Math.round(rise*16);$("#hP").textContent=Math.round(rise*77);
+});
+
+/* ---------- journey ---------- */
+const LEGD=["M220 210 a110 110 0 1 1 -0.1 0","M330 320 C420 200 500 120 600 150","M600 150 C760 190 860 230 940 280","M985 250 C960 90 480 10 260 214"];
+const legEls=[];
+LEGD.forEach((d,i)=>{const g=document.createElementNS(NS,"path");for(const [k,v] of Object.entries({d,fill:"none",stroke:"var(--ink)","stroke-opacity":".1","stroke-width":"1.5","stroke-dasharray":"3 6"}))g.setAttribute(k,v);$("#jghost").appendChild(g);
+  const p=document.createElementNS(NS,"path");for(const [k,v] of Object.entries({d,pathLength:"1",fill:"none",stroke:i===1?"var(--brand)":"var(--ink)","stroke-width":"2.4","stroke-linecap":"round","stroke-dasharray":"1 1","stroke-dashoffset":"1"}))p.setAttribute(k,v);$("#jlegs").appendChild(p);legEls.push(p)});
+$("#jstars").innerHTML=Array.from({length:60},(_,i)=>`<circle cx="${(i*173)%1200}" cy="${(i*97)%600}" r="${i%7?.7:1.3}" opacity="${.05+((i*37)%30)/300}"/>`).join("");
+$("#jdash").innerHTML=LEGD.map(()=>"<i></i>").join("");
+let cur=0,lastJ=-1;
+function setLeg(i,anim=true){const l=C[LG].legs[i];$("#jn").textContent=i+1;$("#jday").textContent=l[0];$$("#jdash i").forEach((e,k)=>e.classList.toggle("on",k<=i));
+  const t=$("#jtxt");if(anim){t.classList.remove("legtxt");void t.offsetWidth;t.classList.add("legtxt")}t.innerHTML=`<h3 style="font-size:clamp(1.1rem,2vw,1.4rem)">${l[1]}</h3><p class="muted" style="margin:6px 0 0;max-width:40rem">${l[2]}</p>`}
+const jr=$("#journey");
+onFrame(()=>{const {p,r,vh}=prog(jr);if(r.bottom<0||r.top>vh)return;if(Math.abs(p-lastJ)<5e-5)return;lastJ=p;
+  const u=range(p,.06,.92)*LEGD.length,s=clamp(Math.floor(u),0,LEGD.length-1);if(s!==cur){cur=s;setLeg(s)}
+  legEls.forEach((el,i)=>{const k=eo(clamp(u-i));el.style.strokeDashoffset=1-k;if(i===s){const pt=el.getPointAtLength(el.getTotalLength()*k);$("#cap").setAttribute("transform",`translate(${pt.x} ${pt.y})`)}})});
+
+/* ---------- illustrations ---------- */
+const AVC=["#0A7480","#E0B341","#6C5CE7","#E8574B"],HAIR=["M-18 -4a18 18 0 0 1 36 0z","M-18 0a18 18 0 0 1 36 0v7h-36z","M-19 2a19 19 0 0 1 38 0c-8-4-30-4-38 0z","M-17 -2a17 17 0 0 1 34 0l-4 14h-26z"];
+const AV=(i,s=56,cls="av")=>`<svg class="${cls}" width="${s}" height="${s}" viewBox="-40 -40 80 80" aria-hidden="true"><rect x="-40" y="-40" width="80" height="80" fill="${AVC[i%4]}" opacity=".16"/><path d="M-30 40a30 26 0 0 1 60 0z" fill="${AVC[i%4]}"/><circle cy="-8" r="15" fill="#F2D2B8"/><path d="${HAIR[i%4]}" transform="translate(0 -14)" fill="#2B2B3A"/></svg>`;
+const SCENES=[
+ `<rect width="300" height="400" fill="var(--bg2)"/><rect x="34" y="50" width="232" height="46" rx="23" fill="var(--bg)" stroke="var(--line)"/><circle cx="62" cy="73" r="8" fill="none" stroke="var(--muted)" stroke-width="2.5"/><rect x="84" y="68" width="110" height="9" rx="4.5" fill="var(--line)"/><path d="M150 330c-26-30-40-52-40-84a40 40 0 0 1 80 0c0 32-14 54-40 84z" fill="var(--brand)" opacity=".18"/><g fill="var(--brand)"><circle cx="120" cy="200" r="9"/><circle cx="178" cy="226" r="9"/><circle cx="146" cy="262" r="9"/></g><circle cx="150" cy="246" r="62" fill="none" stroke="var(--brand)" stroke-dasharray="3 6" opacity=".6"/>`,
+ `<rect width="300" height="400" fill="var(--bg2)"/><rect x="38" y="60" width="224" height="150" rx="14" fill="var(--bg)" stroke="var(--line)"/><g fill="var(--line)">${Array.from({length:21},(_,i)=>`<rect x="${54+(i%7)*30}" y="${100+Math.floor(i/7)*30}" width="20" height="20" rx="5"/>`).join("")}</g><rect x="144" y="130" width="20" height="20" rx="5" fill="var(--brand)"/><rect x="38" y="240" width="224" height="104" rx="14" fill="var(--bg)" stroke="var(--line)"/><g fill="var(--ink)">${Array.from({length:25},(_,i)=>(i*7+i%3)%4<2?`<rect x="${76+(i%5)*16}" y="${262+Math.floor(i/5)*14}" width="12" height="10" rx="2"/>`:"").join("")}</g><rect x="176" y="262" width="62" height="14" rx="7" fill="var(--gold)"/><rect x="176" y="288" width="44" height="10" rx="5" fill="var(--line)"/>`,
+ `<rect width="300" height="400" fill="var(--bg2)"/><path d="M70 230 150 150l80 80v100H70z" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><rect x="132" y="262" width="36" height="68" rx="4" fill="var(--brand)" opacity=".25"/><circle cx="238" cy="92" r="26" fill="var(--gold)" opacity=".5"/><g transform="translate(110 282) scale(.55)"><rect x="-40" y="-40" width="80" height="80" rx="40" fill="var(--brand)" opacity=".2"/><path d="M-30 40a30 26 0 0 1 60 0z" fill="var(--brand)"/><circle cy="-8" r="15" fill="#F2D2B8"/></g><g transform="translate(190 282) scale(.5)"><path d="M-30 40a30 26 0 0 1 60 0z" fill="var(--gold)"/><circle cy="-8" r="15" fill="#F2D2B8"/></g>`,
+ `<rect width="300" height="400" fill="var(--bg2)"/><g fill="var(--gold)">${[0,1,2,3,4].map(i=>`<path transform="translate(${52+i*50} 150) scale(1.1)" d="M0-18l5.3 11.2 12.2 1.6-9 8.5 2.3 12.1L0 8.8-10.8 15.4l2.3-12.1-9-8.5 12.2-1.6z"/>`).join("")}</g><rect x="50" y="210" width="200" height="86" rx="16" fill="var(--bg)" stroke="var(--line)"/><rect x="72" y="234" width="150" height="9" rx="4.5" fill="var(--ink)" opacity=".8"/><rect x="72" y="256" width="110" height="9" rx="4.5" fill="var(--line)"/><path d="M92 296l-14 22v-22z" fill="var(--bg)" stroke="var(--line)"/>`];
+const RINGS=h=>`<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">${Array.from({length:Math.ceil(h/4)},(_,k)=>`<ellipse cx="100" cy="100" rx="${40+k*18}" ry="${18+k*8}" fill="none" stroke="currentColor" transform="rotate(${-20+k*14} 100 100)"/>`).join("")}<circle cx="100" cy="100" r="9" fill="currentColor"/></svg>`;
+const ICON=[`<path d="M5 12h14M12 5v14" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round"/>`,`<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z" fill="none" stroke="var(--brand)" stroke-width="2"/><path d="M9 12l2 2 4-4" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round"/>`,`<rect x="3" y="6" width="18" height="12" rx="3" fill="none" stroke="var(--brand)" stroke-width="2"/><circle cx="12" cy="12" r="2.600" fill="var(--brand)"/>`];
+
+/* ---------- dynamic, language-aware sections ---------- */
+let cards=[],imgs=[],ro;
+function render(){
+  const t=C[LG];document.documentElement.lang=LG;
+  $$("[data-i]").forEach(e=>{e.textContent=t[e.dataset.i]});
+  if(WAITLIST_URL)$('[data-i="wP"]').textContent=t.wP2;
+  $$("[data-al]").forEach(e=>e.setAttribute("aria-label",t[e.dataset.al]));
+  $("#langBtn").textContent=LG==="th"?"EN":"TH";
+  $("#jsvg").setAttribute("aria-label",t.jAlt);$("#jHome").textContent=t.jHome;$("#jTut").textContent=t.jTut;
+  $("#pillars").innerHTML=t.pillars.map(([a,b],i)=>`<li class="card rv" style="transition-delay:${i*110}ms"><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg></span><h3 style="font-size:1.15rem">${a}</h3><p class="muted" style="margin:8px 0 0">${b}</p></li>`).join("");
+  setLeg(cur,false);
+  $("#aChips").innerHTML=t.aChips.map(c=>`<span class="pill" style="font-size:13px;padding:5px 14px">${c}</span>`).join("");
+  $("#scr").innerHTML=`<div style="display:flex;align-items:center;gap:8px;font:700 14px var(--font-d)"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 10h40a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H30l-12 10V48h-6a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="var(--brand)"/><path d="M21 29l8 8 15-16" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>TiwDee</div>
+   <div style="padding:11px 14px;border-radius:99px;background:var(--bg2);box-shadow:0 0 0 1px var(--line);font-size:12px;color:var(--muted)">${t.phoneQ}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${t.phoneChips.map(c=>`<span class="pill">${c}</span>`).join("")}</div>
+   ${t.phoneRows.map((r,i)=>`<div class="mini">${AV(i+2,42)}<div style="min-width:0"><b style="font:600 13px var(--font-d)">${r[0]}</b><div class="muted" style="font-size:11px">${r[1]}</div></div><span class="stars" style="margin-left:auto;font-size:12px">★ ${i?"4.9":"4.8"}</span></div>`).join("")}
+   <div style="height:150px;border-radius:16px;background:var(--bg2);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center"><svg viewBox="0 0 120 150" width="96" height="120" aria-hidden="true"><path d="${"M"+OUT.map(([lo,la])=>[(lo-97.3)/8.35*120,(20.5-la)/14.9*150].map(v=>v.toFixed(1)).join(" ")).join("L")}z" fill="var(--land)" stroke="var(--brand)" stroke-width="1"/>${[[60,30],[40,70],[70,95],[58,128]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="var(--brand)"/>`).join("")}</svg></div>`;
+  $("#track").innerHTML=t.reel.map(([a,b],i)=>`<li><figure style="margin:0"><div class="shot"><span class="tag mono">0${i+1}</span><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${a}">${SCENES[i]}</svg></div><figcaption class="cap"><span class="mono eyebrow">0${i+1}</span><span><h3>${a}</h3><p>${b}</p></span></figcaption></figure></li>`).join("");
+  cards=$$("#track li");imgs=$$("#track .shot svg");lastR=-1;
+  $("#tList").innerHTML=t.tList.map(x=>`<li>${x}</li>`).join("");
+  $("#dash").innerHTML=`<div style="padding:22px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center"><b style="font:700 1.05rem var(--font-d)">${t.dTitle}</b><span class="pill">${t.dS}</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)">${t.dK.map((k,i)=>`<div style="background:var(--bg2);padding:18px"><div class="mono muted" style="font-size:10px">${k}</div><b style="font:700 1.5rem var(--font-d)">${t.dV[i]}</b></div>`).join("")}</div><div style="padding:22px 24px;display:grid;gap:14px">${[70,48,86,32].map((w,i)=>`<div style="display:flex;align-items:center;gap:12px">${AV(i,34)}<div style="flex:1"><div style="height:8px;border-radius:4px;background:var(--line)"><i style="display:block;height:8px;border-radius:4px;width:${w}%;background:var(--brand)"></i></div></div></div>`).join("")}</div>`;
+  $("#tutorList").innerHTML=t.tutors.map(([n,a,s,r,st],i)=>`<li class="card tcard rv" style="transition-delay:${i*90}ms">${AV(i,72)}<div class="row"><h3 style="font-size:1.1rem">${n}</h3><span class="stars">★ ${st}</span></div><p class="muted" style="margin:0;font-size:.92rem">${a} · ${s}</p><div class="row"><b style="font:700 1.2rem var(--font-d)">฿${r}</b><span class="mono muted" style="font-size:10px">${t.perHr}</span></div><a class="btn ghost sm" href="app.html">${t.view}</a></li>`).join("");
+  $("#plansList").innerHTML=t.pk.map(([n,sub,ls],i)=>{const h=[1,1,10][i],d=[.3,0,.1][i],pr=Math.round(500*h*(1-d)),f=i===1;
+    return `<li class="card pkg rv" style="transition-delay:${i*110}ms${f?";box-shadow:0 0 0 1px var(--brand)":""}">${RINGS(h)}${f?`<span class="flag mono">${t.flag}</span>`:""}<h3 style="font-size:1.25rem">${n}</h3><p class="muted" style="margin:6px 0 0">${sub}</p><p class="n">฿${pr.toLocaleString("th-TH")}</p><p class="mono muted" style="margin-top:6px">${h} ${t.hr}</p><ul>${ls.map(x=>`<li>${x}</li>`).join("")}</ul><a class="btn ${f?"":"ghost"}" href="app.html">${t.pBtn}</a></li>`}).join("");
+  $("#road").innerHTML=t.road.map(([a,b,c],i)=>`<li class="card ${i?"next":""}" style="padding-top:34px"><p class="mono eyebrow">${b}</p><h3 style="margin-top:8px;font-size:1.15rem">${a}</h3><p class="muted" style="margin:8px 0 0">${c}</p></li>`).join("");
+  $("#faqList").innerHTML=t.faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+  $("#role").innerHTML=t.roles.map((r,i)=>`<option value="${i?"tutor":"learner"}">${r}</option>`).join("");
+  $("#status2").textContent="";
+  $$(".rv").forEach(e=>io.observe(e));
+}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"0px 0px -10% 0px"});
+$("#langBtn").addEventListener("click",()=>{LG=LG==="th"?"en":"th";try{localStorage.setItem("tiwdee_lang",LG)}catch(e){}render()});
+
+/* ---------- reel: focus line, reads batched before writes ---------- */
+let lastR=-1;const lg=$("#log");
+onFrame(()=>{const {p,r,vh}=prog(lg);if(r.bottom<0||r.top>vh)return;if(Math.abs(p-lastR)<5e-5)return;lastR=p;
+  const track=$("#track"),vw=innerWidth,k=range(p,.04,.96),travel=Math.max(0,track.offsetLeft+track.scrollWidth-vw*.94);
+  track.style.transform=`translate3d(${-k*travel}px,0,0)`;
+  const focus=vw*(vw>=900?.62:.5),offs=cards.map(c=>{const b=c.getBoundingClientRect();return(b.left+b.width/2-focus)/vw});let near=0,best=9;
+  offs.forEach((off,i)=>{const a=clamp(Math.abs(off)*1.6);cards[i].style.opacity=1-a*.55;cards[i].style.transform=`scale(${1-a*.07})`;imgs[i].style.transform=`translate3d(${off*-50}px,0,0)`;if(Math.abs(off)<best){best=Math.abs(off);near=i}});
+  $("#rb").style.transform=`scaleX(${k})`;$("#rc").textContent="0"+(near+1)});
+
+/* ---------- phone tilt ---------- */
+const phone=$("#phone");let tilt=0;
+onFrame(()=>{const r=phone.getBoundingClientRect(),vh=innerHeight;if(r.bottom<0||r.top>vh)return;
+  const k=clamp(1-(r.top+r.height/2)/vh*1.15),target=RM?0:(1-eo(clamp(k*1.6)))*-1;tilt+=(target-tilt)*(1-Math.exp(-DT*8));
+  phone.style.transform=`perspective(1200px) rotateY(${tilt*22}deg) rotateX(${tilt*-8}deg) translateY(${tilt*40}px)`});
+
+/* ---------- countdown + waitlist ---------- */
+const TARGET=new Date("2026-12-15T00:00:00+07:00").getTime(); // our own estimate; edit freely
+setInterval(()=>{const s=Math.max(0,Math.floor((TARGET-Date.now())/1000)),u=C[LG].units,v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
+  $("#cd").innerHTML=v.map((n,i)=>`<div><b>${String(n).padStart(2,"0")}</b><span class="mono muted" style="font-size:10px">${u[i]}</span></div>`).join("");$("#cd").setAttribute("aria-label",`${v[0]} ${u[0]} ${v[1]} ${u[1]}`)},1000);
+$("#form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,st=$("#status2"),b=f.querySelector("button[type=submit]");
+  if(!f.checkValidity()){st.textContent=C[LG].bad;f.reportValidity();return}
+  const d={...Object.fromEntries(new FormData(f)),consent:true,lang:LG,at:new Date().toISOString()};
+  if(WAITLIST_URL){b.disabled=true;
+    try{const gs=/script\.google\.com/.test(WAITLIST_URL);
+      const r=await fetch(WAITLIST_URL,gs?{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)}:{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(d)});
+      if(!gs&&!r.ok)throw new Error("bad");st.textContent=C[LG].ok2;f.reset()}
+    catch(x){st.textContent=C[LG].err}
+    b.disabled=false;return}
+  try{const a=JSON.parse(localStorage.getItem("tiwdee_waitlist")||"[]");a.push(d);localStorage.setItem("tiwdee_waitlist",JSON.stringify(a))}catch(x){}
+  st.textContent=C[LG].ok;f.reset()});
+render();setLeg(0,false);
+</script>
+</body>
+</html>
